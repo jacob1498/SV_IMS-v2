@@ -43,14 +43,21 @@ function getShiftBoundaryDateString(logDateStr, logTimeStr) {
     if (logDateTime.getHours() < shiftBoundaryHour) {
         logDateTime.setDate(logDateTime.getDate() - 1);
     }
-    return logDateTime.toISOString().split('T')[0];
+    const y = logDateTime.getFullYear();
+    const m = String(logDateTime.getMonth() + 1).padStart(2, '0');
+    const d = String(logDateTime.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 // Gets the current "shift day" (YYYY-MM-DD)
 function getCurrentShiftDay() {
     const now = new Date();
-    if (now.getHours() < 6) now.setDate(now.getDate() - 1); // If before 6 AM, shift day started yesterday
-    return now.toISOString().split('T')[0];
+    const boundary = parseInt(localStorage.getItem('shiftStartHour')) || 6;
+    if (now.getHours() < boundary) now.setDate(now.getDate() - 1);
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 function resetIdleTimer() {
     clearTimeout(idleTimer);
@@ -106,9 +113,9 @@ window.onload = () => {
     showTableSkeletons('countBody', 5, 10);
     // Set default date filters for 6 AM to 6 AM
     const currentShiftDay = getCurrentShiftDay();
-    const toDate = new Date(currentShiftDay);
-    toDate.setDate(toDate.getDate() + 1);
-    const nextCalendarDay = toDate.toISOString().split('T')[0];
+    const [y, m, d] = currentShiftDay.split('-').map(Number);
+    const nextDate = new Date(y, m - 1, d + 1);
+    const nextCalendarDay = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
 
     document.getElementById('dateFrom').value = currentShiftDay;
     document.getElementById('dateTo').value = nextCalendarDay;
@@ -161,6 +168,7 @@ function loadData() {
 }
 
 document.getElementById('countUserId').addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase();
     const input = e.target.value.trim();
     if (input.includes(',')) {
         const ids = input.split(',').map(id => id.trim()).filter(id => id !== '');
@@ -193,7 +201,7 @@ function processCycleCount(action) {
     const countRefId = document.getElementById('countRefId').value.trim();
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = getCurrentShiftDay();
 
     if (action === 'START') {
         const userIds = userIdInput.split(',').map(id => id.trim()).filter(id => id !== '');
@@ -332,7 +340,6 @@ function renderCycleCountTable() {
 
 function updateCountStats() {
     const active = cycleCountLogs.filter(l => l.endTime === '-');
-    const today = new Date().toISOString().split('T')[0];
     const currentShiftDay = getCurrentShiftDay(); // Use 6 AM to 6 AM day
     const finishedToday = cycleCountLogs.filter(l => 
         l.endTime !== '-' && getShiftBoundaryDateString(l.date, l.startTime) === currentShiftDay);
@@ -491,7 +498,9 @@ function exportCycleCount() {
     data.forEach(l => csv += `${l.userId},${l.name},${l.company || '-'},${l.countRefId},${l.zone || '-'},${l.date},${l.startTime},${l.endTime},${l.duration}\n`);
     const link = document.createElement("a");
     link.setAttribute("href", encodeURI(csv));
-    link.setAttribute("download", `sunnyville_cyclecount_export_${new Date().toISOString().split('T')[0]}.csv`);
+    const now = new Date();
+    const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    link.setAttribute("download", `sunnyville_cyclecount_export_${timestamp}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -46,7 +46,10 @@ function getShiftBoundaryDateString(logDateStr, logTimeStr) {
     if (logDateTime.getHours() < shiftBoundaryHour) {
         logDateTime.setDate(logDateTime.getDate() - 1);
     }
-    return logDateTime.toISOString().split('T')[0];
+    const y = logDateTime.getFullYear();
+    const m = String(logDateTime.getMonth() + 1).padStart(2, '0');
+    const d = String(logDateTime.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 // Gets the current "shift day" (YYYY-MM-DD)
@@ -54,7 +57,10 @@ function getCurrentShiftDay() {
     const now = new Date();
     const boundary = parseInt(localStorage.getItem('shiftStartHour')) || 6;
     if (now.getHours() < boundary) now.setDate(now.getDate() - 1); // If before boundary, shift day started yesterday
-    return now.toISOString().split('T')[0];
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 function openShiftConfigModal() {
@@ -121,9 +127,9 @@ window.onload = () => {
     showTableSkeletons('attendanceBody', 5, 14);
     // Set default date filters for 6 AM to 6 AM
     const currentShiftDay = getCurrentShiftDay();
-    const toDate = new Date(currentShiftDay);
-    toDate.setDate(toDate.getDate() + 1);
-    const nextCalendarDay = toDate.toISOString().split('T')[0];
+    const [y, m, d] = currentShiftDay.split('-').map(Number);
+    const nextDate = new Date(y, m - 1, d + 1);
+    const nextCalendarDay = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
     
     document.getElementById('dateFrom').value = currentShiftDay;
     document.getElementById('dateTo').value = nextCalendarDay;
@@ -221,7 +227,7 @@ function addUser() {
     const companyInput = document.getElementById('newCompany');
     const statusInput = document.getElementById('newUserStatus');
 
-    const id = idInput.value.trim();
+    const id = idInput.value.trim().toUpperCase();
     const name = nameInput.value.trim();
     const company = companyInput.value.trim();
     const status = statusInput.value;
@@ -304,7 +310,8 @@ function exportUserMaster() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    const timestamp = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     link.setAttribute("download", `sunnyville_users_export_${timestamp}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -358,9 +365,15 @@ document.getElementById('userIdInput').addEventListener('keypress', function (e)
 
 // Immediate lookup during scanning/typing
 document.getElementById('userIdInput').addEventListener('input', function (e) {
+    e.target.value = e.target.value.toUpperCase();
     const userId = e.target.value.trim();
     const user = userMasterData.find(u => u.id === userId);
     document.getElementById('userNameDisplay').value = user ? user.name : '';
+});
+
+
+document.getElementById('newUserId').addEventListener('input', function (e) {
+    e.target.value = e.target.value.toUpperCase();
 });
 
 function selectAction(action) {
@@ -396,7 +409,7 @@ function logAttendance() {
     if (!userId) return;
 
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = getCurrentShiftDay();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const shift = calculateShift(now.getHours());
     const user = userMasterData.find(u => u.id === userId);
@@ -557,9 +570,9 @@ function getFilteredData() {
 
 function clearFilters() {
     const currentShiftDay = getCurrentShiftDay();
-    const toDate = new Date(currentShiftDay);
-    toDate.setDate(toDate.getDate() + 1);
-    const nextCalendarDay = toDate.toISOString().split('T')[0];
+    const [y, m, d] = currentShiftDay.split('-').map(Number);
+    const nextDate = new Date(y, m - 1, d + 1);
+    const nextCalendarDay = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
 
     document.getElementById('dateFrom').value = currentShiftDay;
     document.getElementById('dateTo').value = nextCalendarDay;
@@ -1126,7 +1139,8 @@ function exportAttendance() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    const timestamp = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     link.setAttribute("download", `sunnyville_export_${timestamp}.csv`);
     document.body.appendChild(link);
     link.click();

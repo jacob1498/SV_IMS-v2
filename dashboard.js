@@ -28,7 +28,10 @@ function getShiftBoundaryDateString(logDateStr, logTimeStr) {
     if (logDateTime.getHours() < shiftBoundaryHour) {
         logDateTime.setDate(logDateTime.getDate() - 1);
     }
-    return logDateTime.toISOString().split('T')[0];
+    const y = logDateTime.getFullYear();
+    const m = String(logDateTime.getMonth() + 1).padStart(2, '0');
+    const d = String(logDateTime.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 // Gets the current "shift day" (YYYY-MM-DD)
@@ -36,7 +39,10 @@ function getCurrentShiftDay() {
     const now = new Date();
     const boundary = parseInt(localStorage.getItem('shiftStartHour')) || 6;
     if (now.getHours() < boundary) now.setDate(now.getDate() - 1); // If before boundary, shift day started yesterday
-    return now.toISOString().split('T')[0];
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
 // Shift Config Handlers
